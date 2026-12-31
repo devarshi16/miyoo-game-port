@@ -44,6 +44,16 @@ static atomic_bool g_running = false;
 #endif
 
 static atomic_uint g_input_keys = 0;
+static atomic_uint g_input_pressed = 0; /* pressed since the last miyoo_get_input() */
+
+static void input_set(uint32_t mask, bool down) {
+    if (down) {
+        atomic_fetch_or(&g_input_keys, mask);
+        atomic_fetch_or(&g_input_pressed, mask);
+    } else {
+        atomic_fetch_and(&g_input_keys, ~mask);
+    }
+}
 static int g_w = 320;
 static int g_h = 240;
 static int g_scale = 2;
@@ -92,8 +102,7 @@ static void *input_thread_func(void *arg) {
                         case KEY_ESC:       mask = BTN_MENU; break;  /* Verified: Menu is ESC (1) */
                         case KEY_POWER:     mask = BTN_POWER; break;
                     }
-                    if (ev.value == 1)      atomic_fetch_or(&g_input_keys, mask);
-                    else if (ev.value == 0) atomic_fetch_and(&g_input_keys, ~mask);
+                    if (ev.value == 0 || ev.value == 1) input_set(mask, ev.value == 1);
                 }
             }
         }
@@ -108,6 +117,7 @@ bool miyoo_init(int render_w, int render_h, int scale_factor) {
     if (render_w != 320 || render_h != 240 || scale_factor != 2) return false;
 #endif
     atomic_store(&g_input_keys, 0);
+    atomic_store(&g_input_pressed, 0);
     g_w = render_w;
     g_h = render_h;
     g_scale = scale_factor;
@@ -226,8 +236,7 @@ void miyoo_flip(void) {
                 case SDLK_RSHIFT: mask = BTN_SELECT; break;
                 case SDLK_ESCAPE: mask = BTN_MENU; break;
             }
-            if (down) atomic_fetch_or(&g_input_keys, mask);
-            else      atomic_fetch_and(&g_input_keys, ~mask);
+            input_set(mask, down);
         }
     }
     SDL_UpdateTexture(g_sdl_tex, NULL, g_render_buffer, g_w * sizeof(uint32_t));
@@ -271,7 +280,9 @@ void miyoo_flip(void) {
 }
 
 uint32_t miyoo_get_input(void) {
-    return atomic_load(&g_input_keys);
+    /* A tap shorter than one frame is still reported once. */
+    uint32_t pressed = atomic_exchange(&g_input_pressed, 0);
+    return atomic_load(&g_input_keys) | pressed;
 }
 
 int miyoo_tex_create_rgba(int w, int h, const uint32_t *pixels) {

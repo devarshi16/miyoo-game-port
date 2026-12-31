@@ -1,8 +1,8 @@
 ---
 name: miyoo-game-port
-description: Assess and develop game ports for Miyoo Mini and Mini Plus on OnionOS, including engine compatibility, asset conversion, native rendering, packaging and hardware validation. Use for an actual porting or port-audit task; this skill is scaffolding, not an automatic converter or a guarantee that a game is portable.
+description: Assess and develop game ports and native games for Miyoo Mini and Mini Plus on OnionOS, including engine compatibility, asset conversion, native rendering, frame pacing, audio, on-device benchmarks, packaging, updates and hardware validation. Use for an actual porting, performance, release or port-audit task; this skill is scaffolding, not an automatic converter or a guarantee that a game is portable.
 metadata:
-  version: "1.5.0"
+  version: "1.6.1"
   platform: "miyoo-mini-plus"
   os: "onionos"
 ---
@@ -25,11 +25,13 @@ If a community port already exists, read its licence and fork it before starting
 
 Read [hardware guidance](references/hardware_specs.md) before device integration. Inspect the actual Onion version, MemAvailable/swap, framebuffer fixed/variable info, pixel bitfields, active page, audio ownership, input mapping and dynamic ABI requirements. Historical measurements describe one workload/device, not universal limits.
 
+A game that is yours, or has full source, can skip the compatibility layers: a static musl build that draws in software to `/dev/fb0`, reads evdev and writes to Onion's audio service needs no Miyoo sysroot. It still needs everything below about pacing, audio, measuring and releasing.
+
 The native template supports **320×240 RGBA rendering → 640×480, 32-bit framebuffer, 2× rotation/scaling**. It validates that mode, uses the reported stride and restores the original pan. It is a starting backend without an audio implementation, pack reader or game runtime. Other modes need an explicit backend; text-heavy card/strategy ports may adopt native `640x480` 4:3 directly using [UI proportions and optimization](references/ui_layout_and_optimization.md) rather than unreadable `320x240` text.
 
 For a runtime with SDL support, probe `SDL_Init(VIDEO)` on the device before committing to a library. The audited sysroot's SDL2 has only a dummy video driver, while Onion's SDL 1.2 in `/customer/lib` worked and required no bundled library. Expect to check orientation on the first device run: the SDL 1.2 frame was upside down on a Mini Plus and needed 180° rotation in the backend.
 
-Choose either Onion audio service (`onion_audioserver_fifo` with `KillAudioserver=0` or OSS) integration or a deliberately managed direct-MI backend. Match initialization, ownership and cleanup. Do not blindly kill audioserver or blindly leave it running with a competing direct backend. Restore the platform on exit and test a subsequently launched application. Onion's volume overlay depends on MI_AO and audioserver state, so test the volume keys as well as sound. See [hardware guidance](references/hardware_specs.md) for a direct MI_AO configuration that fixed tearing in Minit and the `onion_audioserver_fifo` + ADPCM SFX route used in Slay the Spire.
+Choose either Onion audio service (`onion_audioserver_fifo` with `KillAudioserver=0` or OSS) integration or a deliberately managed direct-MI backend. Match initialization, ownership and cleanup. Do not blindly kill audioserver or blindly leave it running with a competing direct backend. Restore the platform on exit and test a subsequently launched application. Clock the mixer from the audio service on its own thread, not from drawn frames. Onion's volume overlay depends on MI_AO and audioserver state, so test the volume keys as well as sound. See [hardware guidance](references/hardware_specs.md) for a direct MI_AO configuration that fixed tearing in Minit and the `onion_audioserver_fifo` + ADPCM SFX route used in Slay the Spire.
 
 ## Implement and verify
 
@@ -42,13 +44,14 @@ Choose either Onion audio service (`onion_audioserver_fifo` with `KillAudioserve
 6. Build a versioned candidate from a clean checkout, recording source commit, toolchain and dependency versions, hashes and third-party notices. Test the **extracted release package** using the player route, not only the developer's SD directory.
 7. For a runner or loader that consumes the owner's files directly, prefer a bring-your-own-data ZIP: runtime, optional on-device pre-converter, launcher, shortcut and a `COPY_GAME_FILES_HERE` placeholder/empty data folder. Point `GameDataFile` at the shipped launcher, extract Android APKs (`APK Sig Block 42`) with Onion's `$SYSTEM_DIR/bin/7z` instead of BusyBox `unzip`, terminate persistent `infoPanel` alerts with `kill -9`, write converted files atomically (`.tmp` -> `rename`) behind a completion stamp, restore clock/governor in `trap`, and make the release packager check ARM ELF headers (`e_machine=40`), LF line endings, zero leaked developer IPs/paths, and zero owned files or test fixtures.
 8. For a copyleft runner, ship the licence, pinned commit and complete patched source. Regenerate the patch at packaging time: a staged patch and player note went stale during Minit's development. Rebuild from that source and compare hashes with the shipped binary. Compiled-in paths and cached library lookups can change the bytes, so record the build folder and pin the library paths.
-9. Publishing a repository or release is the owner's decision. Ask for it directly, and have the exact commands ready in case the agent's permissions block it. Keep captures with game audio out of the repository and release.
+9. Before a release, install the exact package on a clean device state without old saves or settings, and scan every packaged file for developer paths, keys and private text. If the game updates itself, read [packaging, updates and release checks](references/releases_and_updates.md) first: the SD card is FAT, a rename is not atomic, and a broken updater cannot be repaired from afar.
+10. Publishing a repository or release is the owner's decision. Ask for it directly, and have the exact commands ready in case the agent's permissions block it. Keep captures with game audio out of the repository and release.
 
 ## Device QA and performance
 
 Build debug output into the device build early, because a person is often the only observer of a running game. SSH can be unavailable while a Ports launch runs, and a run started over SSH with MainUI up can stall or lose audio, so it is not a substitute. Deploy at the Onion menu, ask the person to test a named behavior, then read logs after exit. Useful outputs are the last presented frame, room or scene changes with positions, and slow frames with their step time. Per-frame logging itself can cause FPS and sound dips: 430,000 renderer lines did in Minit, so remove it before judging performance.
 
-When the owner allows on-device testing, a scripted run is possible without them: pause MainUI with `killall -STOP MainUI`, run the port's own launcher with autoplay or replay variables and a separate save folder, then `killall -CONT MainUI`. Writing a `cmd_to_run.sh` and killing MainUI did not launch the port on Onion 4.3.1. Replays can inject real button events by writing `input_event` records to `/dev/input/event0`, which exercises the kernel and evdev reader too. See [hardware guidance](references/hardware_specs.md) for slow Wi-Fi transfers and raster profiling.
+When the owner allows on-device testing, a scripted run is possible without them: pause MainUI with `killall -STOP MainUI`, run the port's own launcher with autoplay or replay variables and a separate save folder, then `killall -CONT MainUI`. Writing a `cmd_to_run.sh` and killing MainUI did not launch the port on Onion 4.3.1. `scripts/device_run.sh` does the pausing, clock and restoring, detached from the SSH session, so a dropped connection cannot leave the menu frozen. Replays can inject real button events by writing `input_event` records to `/dev/input/event0`, which exercises the kernel and evdev reader too, but those presses last only about 15 ms; a FIFO in place of the device is more reliable. See [hardware guidance](references/hardware_specs.md) for slow Wi-Fi transfers and raster profiling.
 
 Never stop MainUI or audioserver by process name during probing. `pkill -f` on audioserver left audio down until a power cycle. Use Onion's own launch path or a power cycle. Probe for the device's address rather than trusting saved notes, and tell the person when Wi-Fi is the blocker instead of reporting a device result you did not get.
 
@@ -60,7 +63,9 @@ Use an isolated test port and copied or fresh saves. Check the current state bef
 
 For screenshots, `scripts/raw_to_png.py` requires the actual dimensions, bit depth, stride and visible pan offset; rotate as appropriate. Reading a framebuffer for an occasional screenshot is different from reading uncached video memory in the render loop.
 
-Measure logic, rasterization, copy/conversion, vsync, allocations, total RSS and swap separately with fixed input/workloads. MI_GFX may accelerate presentation, but does not automatically accelerate the software renderer. Compare stock clocks before considering optional tuning. Do not promise an FPS gain before a device benchmark.
+Measure logic, rasterization, copy/conversion, vsync, allocations, total RSS and swap separately with fixed input/workloads. MI_GFX may accelerate presentation, but does not automatically accelerate the software renderer. Read [frame pacing and benchmarks](references/frame_pacing_and_benchmarks.md) before optimizing: sleeps end on 10 ms ticks, so a game stuck at exactly 25 or 50 FPS may have a pacing problem and not a slow renderer, and a second thread gains almost nothing until both are pinned to their cores. Compare stock clocks before considering optional tuning. Do not promise an FPS gain before a device benchmark.
+
+Prefer speed-ups that leave every pixel the same, checked by comparing frames before and after. If an effect is still too heavy, keep the game's content and make the effect a graphics setting that is off by default on the Miyoo.
 
 Create isolated combat fixtures using the original spawn and attack paths when late-game performance is the problem. Record actual spawned counts and season state. Compare deterministic combat outcomes as well as FPS, then run ordinary real-time timing separately. See [compatibility regressions](references/compatibility_regressions.md) for query and importer checks learned from device failures.
 

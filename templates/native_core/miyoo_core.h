@@ -33,6 +33,7 @@ MIYOO_API bool     miyoo_init(int render_w, int render_h, int scale_factor);
 MIYOO_API void     miyoo_shutdown(void);
 MIYOO_API void     miyoo_clear(uint32_t argb_color);
 MIYOO_API void     miyoo_flip(void);
+/* Buttons held now, plus any pressed since the last call. Call once per frame. */
 MIYOO_API uint32_t miyoo_get_input(void);
 
 /* Texture management */

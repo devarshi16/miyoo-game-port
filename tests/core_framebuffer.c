@@ -31,6 +31,8 @@ int main(void){
  miyoo_draw_sprite(tex,0,0,0,0,1,1,0xffffffff,false,false);assert(g_render_buffer[0]==0xff0000fe);
  g_render_buffer[239*320+319]=0xff0000ff;miyoo_flip();
  assert(final_pan==0);assert(*(uint32_t*)mapped==0xffff0000);assert(mapped[640*4]==0xA5);
+ input_set(BTN_A,true);input_set(BTN_A,false);assert(miyoo_get_input()==BTN_A);assert(miyoo_get_input()==0);
+ input_set(BTN_B,true);assert(miyoo_get_input()==BTN_B);assert(miyoo_get_input()==BTN_B);input_set(BTN_B,false);assert(miyoo_get_input()==0);
  miyoo_shutdown();assert(final_pan==960);miyoo_shutdown();depth=16;int before=maps;assert(!miyoo_init(320,240,2));assert(maps==before);
  assert(!miyoo_init(640,480,1));return 0;
 }

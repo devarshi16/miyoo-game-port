@@ -1,0 +1,6 @@
+{
+	"label":	"Game Name",
+	"icon":	"icon.png",
+	"launch":	"launch.sh",
+	"description":	"One short line"
+}
