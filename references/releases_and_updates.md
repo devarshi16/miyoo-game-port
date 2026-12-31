@@ -48,6 +48,7 @@ Updaters on players' devices cannot be fixed afterwards: the first hop always ru
 - **Install the public zip on a clean device state**, with no saves, settings or cached config. One release worked on the developer's device but shipped without its server address; only fresh installs were broken. Put required build settings in the packaging script and make it refuse a build without them.
 - **Compare the packaged binary's version** with the version being released. An app that reports an older version offers the same update forever.
 - **Scan the strings of every packaged file**, binaries included, for developer paths, names, keys, internal text and third-party trademarks, and refuse to write the zip on a hit.
+- **Check the git history as well as the files.** Commit messages, author addresses, tags and deleted files stay public. Use a GitHub noreply address, and run `scripts/check_release.py` before every push. If something did get out, rewriting history is not a full removal: pull request refs, forks and caches keep the old commits, so treat a leaked key as lost and replace it.
 - Fix timestamps and file order so that the same source gives the same zip. The practice package and the published one can then be compared by hash.
 - Try an old save on the new version, and state which older versions were tested.
 - Keep first changelog lines short if a small update window shows them, and check how much fits.

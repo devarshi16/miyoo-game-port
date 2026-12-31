@@ -5,7 +5,7 @@
 
 GitHub-reported clones; week starts Monday (UTC). [Snapshot and update setup](references/repository_metrics.md).
 
-Version 1.6.1 ([changes](CHANGELOG.md)). This repository supplies an agent workflow and development scaffolding. It is **not** an automatic game converter, a universal Unity runtime, or a guarantee that a named engine/game is portable.
+Version 1.6.2 ([changes](CHANGELOG.md)). This repository supplies an agent workflow and development scaffolding. It is **not** an automatic game converter, a universal Unity runtime, or a guarantee that a named engine/game is portable.
 
 Read [SKILL.md](SKILL.md) for the workflow, [hardware guidance](references/hardware_specs.md) before device work, and [small-screen UI, controller and memory optimization](references/ui_layout_and_optimization.md) for text-heavy `640x480` layouts. For a game that runs, [frame pacing and benchmarks](references/frame_pacing_and_benchmarks.md) covers even frames, both CPU cores and honest measurements, and [packaging, updates and release checks](references/releases_and_updates.md) covers shipping it. [Engine strategies](references/engine_matrix.md) distinguish research options from implementations. REA is optional.
 
@@ -16,6 +16,7 @@ Included helpers:
 - `scripts/api_surface.py`, `gen_shim.py`, `stage1dump.cs`: Unity-oriented metadata/declaration helpers. Throwing generated placeholders require the supplied `templates/managed/StubLog.cs` or an equivalent implementation. They do not implement engine behavior.
 - `scripts/raw_to_png.py`: screenshot converter with explicit dimensions, bit depth, stride and pan offset.
 - `scripts/device_run.sh`: runs a test on the device with the menu paused and a chosen clock, detached from SSH, and always restores both. Tested on a simulated device tree and tried on one Miyoo Mini Plus with Onion 4.3.1-1.
+- `scripts/check_release.py`: finds personal and development details in a package or in everything a push would publish, old commits included. Maintainers: `git config core.hooksPath .githooks` runs it before every push.
 - `templates/onionos/app`: minimal entry for Onion's Apps menu, next to the Ports `launch.sh`.
 - `templates/native_core`: starting software renderer/input/framebuffer backend for 320×240 → 640×480 32-bit mode. Other modes are rejected. It contains no audio backend or game runtime.
 

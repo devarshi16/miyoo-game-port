@@ -2,7 +2,7 @@
 name: miyoo-game-port
 description: Assess and develop game ports and native games for Miyoo Mini and Mini Plus on OnionOS, including engine compatibility, asset conversion, native rendering, frame pacing, audio, on-device benchmarks, packaging, updates and hardware validation. Use for an actual porting, performance, release or port-audit task; this skill is scaffolding, not an automatic converter or a guarantee that a game is portable.
 metadata:
-  version: "1.6.1"
+  version: "1.6.2"
   platform: "miyoo-mini-plus"
   os: "onionos"
 ---
@@ -44,7 +44,7 @@ Choose either Onion audio service (`onion_audioserver_fifo` with `KillAudioserve
 6. Build a versioned candidate from a clean checkout, recording source commit, toolchain and dependency versions, hashes and third-party notices. Test the **extracted release package** using the player route, not only the developer's SD directory.
 7. For a runner or loader that consumes the owner's files directly, prefer a bring-your-own-data ZIP: runtime, optional on-device pre-converter, launcher, shortcut and a `COPY_GAME_FILES_HERE` placeholder/empty data folder. Point `GameDataFile` at the shipped launcher, extract Android APKs (`APK Sig Block 42`) with Onion's `$SYSTEM_DIR/bin/7z` instead of BusyBox `unzip`, terminate persistent `infoPanel` alerts with `kill -9`, write converted files atomically (`.tmp` -> `rename`) behind a completion stamp, restore clock/governor in `trap`, and make the release packager check ARM ELF headers (`e_machine=40`), LF line endings, zero leaked developer IPs/paths, and zero owned files or test fixtures.
 8. For a copyleft runner, ship the licence, pinned commit and complete patched source. Regenerate the patch at packaging time: a staged patch and player note went stale during Minit's development. Rebuild from that source and compare hashes with the shipped binary. Compiled-in paths and cached library lookups can change the bytes, so record the build folder and pin the library paths.
-9. Before a release, install the exact package on a clean device state without old saves or settings, and scan every packaged file for developer paths, keys and private text. If the game updates itself, read [packaging, updates and release checks](references/releases_and_updates.md) first: the SD card is FAT, a rename is not atomic, and a broken updater cannot be repaired from afar.
+9. Before a release, install the exact package on a clean device state without old saves or settings, and scan every packaged file for developer paths, keys and private text. Public git history counts as published too: `scripts/check_release.py` checks every commit, message, author address and tag, not only the newest files. Never put AI session links, personal addresses, local paths or private project names in commits, tags, pull requests or release notes, even if a tool adds them by default. If the game updates itself, read [packaging, updates and release checks](references/releases_and_updates.md) first: the SD card is FAT, a rename is not atomic, and a broken updater cannot be repaired from afar.
 10. Publishing a repository or release is the owner's decision. Ask for it directly, and have the exact commands ready in case the agent's permissions block it. Keep captures with game audio out of the repository and release.
 
 ## Device QA and performance

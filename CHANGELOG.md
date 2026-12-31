@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2
+
+New
+- `scripts/check_release.py` and a pre-push hook: refuse to publish personal or development details, also those in old commits and tags.
+
+Changed
+- The repository history was rewritten to remove personal details. File contents of earlier versions are the same, but every commit has a new id: clone again.
+
 ## 1.6.1
 
 Fixed
